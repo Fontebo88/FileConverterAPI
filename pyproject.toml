@@ -12,10 +12,16 @@ dependencies = [
   "fastapi>=0.115.0",
   "uvicorn>=0.30.0",
   "python-multipart>=0.0.9",
+  "pypdfium2>=5.0.0",
+  "pillow>=9.0.0",
 ]
 
 [project.scripts]
 uce = "uce.cli:main"
+
+[tool.vercel]
+# Vercel's FastAPI preset loads this ASGI app as a single Function.
+entrypoint = "api.main:app"
 
 [tool.setuptools.packages.find]
 include = ["uce*", "api*"]

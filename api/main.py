@@ -11,7 +11,7 @@ from threading import Lock
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from uce.detect import MAX_DOCUMENT_BYTES, SUPPORTED, SUPPORTED_INPUTS, validate_target_format
 from uce.engine import convert_bytes
@@ -41,7 +41,12 @@ API_KEY = os.getenv("UCE_API_KEY")
 RATE_LIMIT_REQUESTS = int(os.getenv("UCE_RATE_LIMIT_REQUESTS", "60"))
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("UCE_RATE_LIMIT_WINDOW_SECONDS", "60"))
 AUDIT_LOG_PATH = os.getenv("UCE_AUDIT_LOG_PATH")
-MAX_UPLOAD_BYTES = int(os.getenv("UCE_MAX_UPLOAD_BYTES", str(MAX_DOCUMENT_BYTES)))
+_DEFAULT_MAX_UPLOAD = MAX_DOCUMENT_BYTES
+if os.getenv("VERCEL"):
+    # Vercel Functions cap request bodies at 4.5 MB. Keep a small multipart
+    # margin so oversized uploads fail with a clear API error.
+    _DEFAULT_MAX_UPLOAD = min(_DEFAULT_MAX_UPLOAD, 4_400_000)
+MAX_UPLOAD_BYTES = int(os.getenv("UCE_MAX_UPLOAD_BYTES", str(_DEFAULT_MAX_UPLOAD)))
 ALLOWED_TARGET_FORMATS = {
     f.strip().lower() for f in os.getenv("UCE_ALLOWED_TARGET_FORMATS", "").split(",") if f.strip()
 }
@@ -58,6 +63,8 @@ CONTENT_TYPES = {
 
 _rate_lock = Lock()
 _rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+_FRONTEND_PATH = Path(__file__).resolve().parent.parent / "uce" / "conversion_frontend.html"
 
 
 def _authorize(authorization: str | None) -> str:
@@ -145,6 +152,15 @@ async def add_request_id(request: Request, call_next):
         duration_ms,
     )
     return response
+
+
+@app.get("/", include_in_schema=False)
+async def index() -> Response:
+    if _FRONTEND_PATH.is_file():
+        return FileResponse(_FRONTEND_PATH, media_type="text/html; charset=utf-8")
+    return JSONResponse(
+        {"service": "uce", "status": "ok", "health": "/health", "docs": "/docs"}
+    )
 
 
 @app.get("/health")

@@ -7,6 +7,7 @@
   body { font-family: Arial, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
   h1 { font-size: 1.4rem; }
   input[type=file] { margin: 0.5rem 0; }
+  input[type=password] { margin: 0.5rem 0; }
   select { margin: 0.5rem 0; }
   button { margin: 0.5rem 0; padding: 0.5rem 1rem; }
   pre { background: #f4f4f4; padding: 1rem; white-space: pre-wrap; word-break: break-all; }
@@ -28,22 +29,43 @@
   <option value="docx">docx</option>
   <option value="pdf">pdf</option>
 </select>
+<label for="apiKey">API key:</label>
+<input type="password" id="apiKey" autocomplete="off" />
 <button id="convertBtn">Convert</button>
 
 <pre id="output">Output will appear here.</pre>
 <pre id="error" class="err"></pre>
 
 <script>
-const BASE_URL = "http://127.0.0.1:8000";
-const API_KEY = "dev-local-key"; // matches UCE_API_KEY on the server
+// Served by the API (local uvicorn or Vercel): use the same origin. Opened
+// directly from disk: fall back to the local API server.
+const BASE_URL = window.location.protocol === "file:"
+  ? "http://127.0.0.1:8000"
+  : window.location.origin;
+const DEFAULT_API_KEY = "dev-local-key";
 
 document.getElementById("baseUrl").textContent = BASE_URL;
 
 const fileInput = document.getElementById("file");
 const targetSelect = document.getElementById("target");
+const apiKeyInput = document.getElementById("apiKey");
 const convertBtn = document.getElementById("convertBtn");
 const outputEl = document.getElementById("output");
 const errorEl = document.getElementById("error");
+
+// API key can be supplied with ?key=... or entered once (saved in the browser).
+const urlParams = new URLSearchParams(window.location.search);
+let savedKey = DEFAULT_API_KEY;
+try {
+  savedKey = urlParams.get("key") || window.localStorage.getItem("uce_api_key") || DEFAULT_API_KEY;
+} catch (e) { /* storage may be unavailable */ }
+apiKeyInput.value = savedKey;
+if (urlParams.get("key")) {
+  try { window.localStorage.setItem("uce_api_key", urlParams.get("key")); } catch (e) { /* ignore */ }
+}
+apiKeyInput.addEventListener("change", () => {
+  try { window.localStorage.setItem("uce_api_key", apiKeyInput.value.trim()); } catch (e) { /* ignore */ }
+});
 
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tif", "tiff"];
 fileInput.addEventListener("change", () => {
@@ -66,9 +88,10 @@ convertBtn.addEventListener("click", async () => {
     form.append("file", file);
     form.append("target_format", target);
 
+    const apiKey = apiKeyInput.value.trim() || DEFAULT_API_KEY;
     const res = await fetch(`${BASE_URL}/api/v1/convert`, {
       method: "POST",
-      headers: { "Authorization": `Bearer ${API_KEY}` },
+      headers: { "Authorization": `Bearer ${apiKey}` },
       body: form,
     });
 
