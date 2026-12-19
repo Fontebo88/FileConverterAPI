@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uce"
+version = "0.1.0"
+description = "Universal Conversion Engine (Phase 1 document conversion core)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+  "python-multipart>=0.0.9",
+]
+
+[project.scripts]
+uce = "uce.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["uce*", "api*"]
