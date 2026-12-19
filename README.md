@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # UCE – Universal Conversion Engine (Phase 1)
 
 Phase 1 implements a private document conversion engine with a REST API.
@@ -107,3 +108,7 @@ python -m uce convert input.md --to html -o output.html
 - Phase 1 size limit: 10 MB.
 - PDF reading requires `pypdfium2` (listed in `requirements.txt`); PDF writing remains a simple built-in text/vector writer.
 - Next milestones: stronger format signature validation, richer DOCX/PDF fidelity (styles/tables/images/fonts), and broader tests.
+=======
+# FileConverterAPI
+File Conversion Various Formats PDF to DOCX, Image to DOCX and many others
+>>>>>>> 2f253f98c0217914e81a294d9018337cb0ec7d68
